@@ -9,7 +9,7 @@ router.get('/', async (req, res) => {
     res.json(records);
   } catch (err) {
     console.error('GET /api/feedback error:', err.message);
-    res.status(500).json({ error: 'Failed to fetch feedback records' });
+    res.status(500).json({ error: err.message || 'Failed to fetch feedback records' });
   }
 });
 
