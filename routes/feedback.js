@@ -37,7 +37,7 @@ router.post('/', async (req, res) => {
     res.status(201).json(saved);
   } catch (err) {
     console.error('POST /api/feedback error:', err.message);
-    res.status(500).json({ error: 'Failed to save feedback' });
+    res.status(500).json({ error: err.message || 'Failed to save feedback' });
   }
 });
 

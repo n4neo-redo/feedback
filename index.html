@@ -2804,17 +2804,29 @@ function analyzeSentimentFull(text, rating = 3) {
 }
 
 // --- 3. STATE & DATA PERSISTENCE (MongoDB via REST API) ---
-const API_BASE = '/api/feedback';
+const isLocalPreview =
+  window.location.protocol === 'file:' ||
+  ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+   window.location.port !== '3000');
+const API_BASE = isLocalPreview ? 'http://localhost:3000/api/feedback' : '/api/feedback';
+
+async function parseErrorMessage(res) {
+  try {
+    const body = await res.json();
+    if (body && body.error) return body.error;
+  } catch (_) {}
+  return 'Server responded with ' + res.status;
+}
 
 async function loadRecordsFromDB() {
   try {
     const res = await fetch(API_BASE);
-    if (!res.ok) throw new Error('Server responded with ' + res.status);
+    if (!res.ok) throw new Error(await parseErrorMessage(res));
     const data = await res.json();
     return Array.isArray(data) ? data : [];
   } catch (err) {
     console.error('MongoDB fetch failed:', err);
-    showToast('⚠ Could not load data from server. Check connection.');
+    showToast('⚠ Could not load data: ' + err.message);
     return [];
   }
 }
@@ -2826,11 +2838,11 @@ async function saveRecordToDB(record) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(record)
     });
-    if (!res.ok) throw new Error('Server responded with ' + res.status);
+    if (!res.ok) throw new Error(await parseErrorMessage(res));
     return await res.json();
   } catch (err) {
     console.error('MongoDB save failed:', err);
-    showToast('⚠ Failed to save feedback to database.');
+    showToast('⚠ Failed to save: ' + err.message);
     return null;
   }
 }
