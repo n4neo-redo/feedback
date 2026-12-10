@@ -1,4 +1,5 @@
 require('dotenv').config();
+const dns = require('dns');
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -24,7 +25,22 @@ app.get('/{*splat}', (req, res) => {
 });
 
 // --- Connect to MongoDB Atlas & Start Server ---
-mongoose.connect(process.env.MONGODB_URI)
+async function connectWithDnsFallback(uri) {
+  try {
+    await mongoose.connect(uri);
+  } catch (err) {
+    // Some local/hotspot DNS servers fail on Node's SRV lookup; retry with public DNS
+    if (err.message && err.message.includes('querySrv')) {
+      console.warn('⚠️ SRV DNS lookup failed with system DNS, retrying with Google/Cloudflare DNS...');
+      dns.setServers(['8.8.8.8', '1.1.1.1']);
+      await mongoose.connect(uri);
+    } else {
+      throw err;
+    }
+  }
+}
+
+connectWithDnsFallback(process.env.MONGODB_URI)
   .then(() => {
     console.log('✅ Connected to MongoDB Atlas successfully!');
     app.listen(PORT, () => {
